@@ -2,7 +2,7 @@ require("dotenv").config();
 const pool = require("./config/db");
 async function testConnection() {
   try {
-    const [rows] = await pool.query("SELECT 1 AS result");
+    const [rows] = await pool.query("SHOW TABLES");
     console.log("Database connected successfully!");
     console.log(rows);
   } catch (error) {
