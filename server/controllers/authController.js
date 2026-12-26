@@ -1,6 +1,7 @@
 const { validationResult } = require("express-validator");
 const pool = require("../config/db");
 const bcrypt = require("bcrypt");
+const jwt = require("jsonwebtoken");
 // Registration controller
 const registerUser = async (req, res) => {
   // Check for validation errors
@@ -50,6 +51,11 @@ const registerUser = async (req, res) => {
       },
     });
   } catch (error) {
+    if (error.code === "ER_DUP_ENTRY") {
+      return res
+        .status(409)
+        .json({ success: false, message: "Email is already registered" });
+    }
     console.error("Registration error:", error.message);
     return res.status(500).json({
       success: false,
@@ -57,5 +63,59 @@ const registerUser = async (req, res) => {
     });
   }
 };
+// Login controller
+const loginUser = async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({ success: false, errors: errors.array() });
+  }
 
-module.exports = { registerUser };
+  const { email, password } = req.body;
+
+  try {
+    // Find user by email
+    const [users] = await pool.execute(
+      "SELECT user_id, name, email, password_hash FROM users WHERE email = ?",
+      [email.trim().toLowerCase()],
+    );
+
+    if (users.length === 0) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid email or password",
+      });
+    }
+
+    const user = users[0];
+
+    // Verify password
+    const isPasswordValid = await bcrypt.compare(password, user.password_hash);
+
+    if (!isPasswordValid) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid email or password",
+      });
+    }
+
+    const token = jwt.sign({ user_id: user.user_id }, process.env.JWT_SECRET, {
+      expiresIn: "15m",
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Login successful",
+      token,
+      user: { user_id: user.user_id, name: user.name, email: user.email },
+    });
+  } catch (error) {
+    console.error("Login error:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+  }
+};
+
+module.exports = { registerUser, loginUser };

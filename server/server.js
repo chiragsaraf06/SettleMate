@@ -1,6 +1,7 @@
 require("dotenv").config();
 const express = require("express");
 const authRoutes = require("./routes/authRoutes"); //imports that exported router into server.js
+const authMiddleware = require("./middleware/authMiddleware");
 
 const app = express();
 app.use(express.json());
@@ -17,6 +18,15 @@ app.get("/health", (req, res) => {
   res.status(200).json({
     success: true,
     message: "SettleMate API is healthy",
+  });
+});
+
+// Temporary protected route for JWT testing
+app.get("/api/test-protected", authMiddleware, (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "You have accessed a protected route!",
+    user: req.user,
   });
 });
 
