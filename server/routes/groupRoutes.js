@@ -6,6 +6,7 @@ const {
   createGroup,
   getUserGroups,
   addGroupMember,
+  getGroupMembers,
 } = require("../controllers/groupController");
 
 const router = express.Router();
@@ -29,5 +30,6 @@ router.post(
   [body("email").trim().isEmail().withMessage("Enter a valid email")],
   addGroupMember,
 );
+router.get("/:groupId/members", getGroupMembers);
 
 module.exports = router;

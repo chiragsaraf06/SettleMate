@@ -166,8 +166,59 @@ const addGroupMember = async (req, res) => {
   }
 };
 
+const getGroupMembers = async (req, res) => {
+  const { groupId } = req.params;
+  const userId = req.user.user_id;
+
+  try {
+    // 1. Verify requester is a group member
+    const [membership] = await pool.execute(
+      `SELECT group_id
+             FROM group_members
+             WHERE group_id = ? AND user_id = ?`,
+      [groupId, userId],
+    );
+
+    if (membership.length === 0) {
+      return res.status(403).json({
+        success: false,
+        message: "You are not a member of this group",
+      });
+    }
+
+    // 2. Fetch all group members
+    const [members] = await pool.execute(
+      `SELECT
+                u.user_id,
+                u.name,
+                u.email,
+                gm.joined_at
+             FROM group_members gm
+             INNER JOIN users u
+                ON gm.user_id = u.user_id
+             WHERE gm.group_id = ?
+             ORDER BY gm.joined_at ASC`,
+      [groupId],
+    );
+
+    return res.status(200).json({
+      success: true,
+      count: members.length,
+      members,
+    });
+  } catch (error) {
+    console.error("Get group members error:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+  }
+};
+
 module.exports = {
   createGroup,
   getUserGroups,
   addGroupMember,
+  getGroupMembers,
 };
