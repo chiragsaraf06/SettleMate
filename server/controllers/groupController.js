@@ -385,6 +385,86 @@ const getGroupExpenses = async (req, res) => {
   }
 };
 
+// Get balance summary of all members in a group
+const getGroupBalances = async (req, res) => {
+  const { groupId } = req.params;
+  const userId = req.user.user_id;
+
+  try {
+    // 1. Verify the requester belongs to the group
+    const [membership] = await pool.execute(
+      `SELECT group_id
+       FROM group_members
+       WHERE group_id = ? AND user_id = ?`,
+      [groupId, userId],
+    );
+
+    if (membership.length === 0) {
+      return res.status(403).json({
+        success: false,
+        message: "You are not a member of this group",
+      });
+    }
+
+    // 2. Calculate total paid, total share and net balance
+    const [balances] = await pool.execute(
+      `SELECT
+         gm.user_id,
+         u.name,
+
+         COALESCE(p.total_paid, 0.00) AS total_paid,
+
+         COALESCE(s.total_share, 0.00) AS total_share,
+
+         CAST(
+           COALESCE(p.total_paid, 0.00) -
+           COALESCE(s.total_share, 0.00)
+           AS DECIMAL(10,2)
+         ) AS net_balance
+
+       FROM group_members gm
+
+       INNER JOIN users u
+         ON gm.user_id = u.user_id
+
+       LEFT JOIN (
+         SELECT paid_by, SUM(amount) AS total_paid
+         FROM expenses
+         WHERE group_id = ?
+         GROUP BY paid_by
+       ) p
+         ON gm.user_id = p.paid_by
+
+       LEFT JOIN (
+         SELECT es.user_id, SUM(es.share_amount) AS total_share
+         FROM expenses e
+         INNER JOIN expense_splits es
+           ON e.expense_id = es.expense_id
+         WHERE e.group_id = ?
+         GROUP BY es.user_id
+       ) s
+         ON gm.user_id = s.user_id
+
+       WHERE gm.group_id = ?
+       ORDER BY gm.user_id`,
+      [groupId, groupId, groupId],
+    );
+
+    return res.status(200).json({
+      success: true,
+      count: balances.length,
+      balances,
+    });
+  } catch (error) {
+    console.error("Get group balances error:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+  }
+};
+
 module.exports = {
   createGroup,
   getUserGroups,
@@ -392,4 +472,5 @@ module.exports = {
   getGroupMembers,
   createExpense,
   getGroupExpenses,
+  getGroupBalances,
 };

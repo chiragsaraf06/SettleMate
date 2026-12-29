@@ -9,6 +9,7 @@ const {
   getGroupMembers,
   createExpense,
   getGroupExpenses,
+  getGroupBalances,
 } = require("../controllers/groupController");
 
 const router = express.Router();
@@ -65,5 +66,6 @@ router.get("/:groupId/members", getGroupMembers);
 // Expense routes
 router.post("/:groupId/expenses", expenseValidation, createExpense);
 router.get("/:groupId/expenses", getGroupExpenses);
+router.get("/:groupId/balances", getGroupBalances);
 
 module.exports = router;
