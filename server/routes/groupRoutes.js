@@ -1,3 +1,4 @@
+// groupRoutes - base path is set in server.js with app.use()
 const express = require("express");
 const { body } = require("express-validator");
 
@@ -10,11 +11,16 @@ const {
   createExpense,
   getGroupExpenses,
   getGroupBalances,
+  createGroupSettlements,
+  markSettlementAsPaid,
+  getGroupSettlements,
 } = require("../controllers/groupController");
 
 const router = express.Router();
 
 // Validation rules
+// These only record errors; the controller checks them with validationResult()
+
 const groupValidation = [
   body("group_name")
     .trim()
@@ -42,6 +48,7 @@ const expenseValidation = [
     .custom((value) => {
       const amount = Number(value);
 
+      // 99999999.99 is the maximum for DECIMAL(10,2)
       if (!Number.isFinite(amount) || amount <= 0 || amount > 99999999.99) {
         throw new Error(
           "Amount must be greater than 0 and within the allowed limit",
@@ -52,20 +59,28 @@ const expenseValidation = [
     }),
 ];
 
-// All group routes require authentication
+//Authentication
+// Applies to every route below; sets req.user
 router.use(authMiddleware);
 
-// Group routes
-router.post("/", groupValidation, createGroup);
-router.get("/", getUserGroups);
+//Groups
+router.post("/", groupValidation, createGroup); // Create a group
+router.get("/", getUserGroups); // List my groups
 
-// Member routes
-router.post("/:groupId/members", memberValidation, addGroupMember);
-router.get("/:groupId/members", getGroupMembers);
+//Members
+router.post("/:groupId/members", memberValidation, addGroupMember); // Add by email
+router.get("/:groupId/members", getGroupMembers); // List members
 
-// Expense routes
-router.post("/:groupId/expenses", expenseValidation, createExpense);
-router.get("/:groupId/expenses", getGroupExpenses);
-router.get("/:groupId/balances", getGroupBalances);
+//Expenses
+router.post("/:groupId/expenses", expenseValidation, createExpense); // Add and split
+router.get("/:groupId/expenses", getGroupExpenses); // List expenses
+
+//Balances
+router.get("/:groupId/balances", getGroupBalances); // Who owes / is owed
+
+//Settlements
+router.post("/:groupId/settlements", createGroupSettlements); // Generate suggestions
+router.patch("/:groupId/settlements/:settlementId/paid", markSettlementAsPaid); // Mark paid
+router.get("/:groupId/settlements", getGroupSettlements);
 
 module.exports = router;
