@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Link, Navigate } from "react-router-dom";
 import Login from "./pages/login.jsx";
 import Register from "./pages/Register.jsx";
 import Groups from "./pages/Groups.jsx";
+import GroupDetails from "./pages/GroupDetails.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 
 import "./App.css";
@@ -26,6 +27,7 @@ function App() {
 
         <Route element={<ProtectedRoute />}>
           <Route path="/groups" element={<Groups />} />
+          <Route path="/groups/:groupId" element={<GroupDetails />} />
         </Route>
 
         <Route path="*" element={<h2>404 - Page Not Found</h2>} />

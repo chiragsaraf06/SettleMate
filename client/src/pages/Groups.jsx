@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import GroupCard from "../components/GroupCard";
 import CreateGroup from "../components/CreateGroup";
 import { apiRequest } from "../services/api";
@@ -15,7 +15,6 @@ function Groups() {
     const fetchGroups = async () => {
       try {
         const data = await apiRequest("/api/groups");
-
         setGroups(data.groups);
       } catch (err) {
         setError(err.message);
@@ -57,17 +56,22 @@ function Groups() {
 
       <CreateGroup onAddGroup={addGroup} />
 
-      {error && <p>{error}</p>}
+      {error && <p role="alert">{error}</p>}
 
       <h2>My Groups</h2>
 
+      {groups.length === 0 && <p>No groups found. Create one!</p>}
+
       {groups.map((group) => (
-        <GroupCard
-          key={group.group_id}
-          groupName={group.group_name}
-          members={group.member_count ?? "—"}
-          totalExpense={group.total_expense ?? "—"}
-        />
+        <div key={group.group_id}>
+          <GroupCard
+            groupName={group.group_name}
+            members={group.member_count ?? "—"}
+            totalExpense={group.total_expense ?? "—"}
+          />
+
+          <Link to={`/groups/${group.group_id}`}>Open Group →</Link>
+        </div>
       ))}
     </div>
   );
